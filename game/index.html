@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockmaker's Last Hour — Escape Room</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
+    background: radial-gradient(1100px 640px at 50% 42%, #241a10 0%, #120b05 62%, #070402 100%);
+    color: #f3e5c3; display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; overflow: hidden; user-select: none;
+  }
+  /* The stage is one framed picture: a dark-wood beam above, the painted
+     room in the middle, a leather-lined tray below. No web chrome. */
+  #stage { width: min(1280px, 100vw); aspect-ratio: 1280 / 768; position: relative;
+    display: flex; flex-direction: column; overflow: hidden; background: #14201e;
+    box-shadow: 0 40px 110px rgba(0,0,0,.9), inset 0 0 0 2px #0d0803;
+    border: 10px solid #2a1a0d; outline: 2px solid #8a6a2f; outline-offset: -6px; }
+  /* ---------- top beam: brass-and-wood plaques, not a navbar ---------- */
+  #hud { height: 56px; flex: none; display: flex; align-items: center; gap: 12px;
+    padding: 6px 14px; position: relative; z-index: 5;
+    background:
+      repeating-linear-gradient(93deg, rgba(0,0,0,.16) 0 2px, transparent 2px 90px),
+      linear-gradient(#4a3018, #33200e 55%, #241505);
+    border-bottom: 3px solid #171008;
+    box-shadow: inset 0 1px 0 rgba(242,205,126,.35), inset 0 -8px 14px rgba(0,0,0,.55),
+      0 10px 22px rgba(0,0,0,.55); }
+  #hud .brand { font-size: 19px; font-weight: bold; letter-spacing: .3px; color: #f6dc9a;
+    white-space: nowrap; text-shadow: 0 1px 0 #000, 0 0 14px rgba(255,196,92,.25); }
+  #hud .brand small { display: block; font-size: 10px; font-weight: normal;
+    color: #c8ab72; letter-spacing: 2.2px; text-transform: uppercase; }
+  .plaque { background: linear-gradient(#1d1308, #120b04);
+    border: 1px solid #8a6a2f; border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.8), inset 0 2px 8px rgba(0,0,0,.9),
+      inset 0 -1px 0 rgba(242,205,126,.22); }
+  #objective { flex: 1; min-width: 0; padding: 4px 14px 5px; font-size: 15.5px;
+    line-height: 1.22; color: #f0dfb2; }
+  #objective b { color: #d9a84e; font-size: 10px; letter-spacing: 2.6px;
+    display: block; text-transform: uppercase; }
+  .stat { text-align: center; min-width: 74px; padding: 3px 8px 4px; }
+  .stat .v { font-size: 19px; font-weight: bold; color: #ffe9a8;
+    font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(255,196,92,.35); }
+  .stat .k { font-size: 9px; letter-spacing: 1.8px; color: #c8ab72; text-transform: uppercase; }
+  .hbtn { font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer;
+    letter-spacing: 1px; color: #2a1d0c; padding: 8px 14px; border-radius: 3px;
+    background: linear-gradient(#e8c476, #b98a34 55%, #96702a);
+    border: 1px solid #5c4416;
+    box-shadow: inset 0 1px 0 rgba(255,243,196,.8), inset 0 -2px 4px rgba(60,40,5,.55),
+      0 3px 7px rgba(0,0,0,.6); white-space: nowrap; }
+  .hbtn:hover { filter: brightness(1.12); }
+  .hbtn:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(60,40,5,.6); }
+  #langs { display: flex; gap: 3px; }
+  .lang { font-family: inherit; font-size: 11.5px; cursor: pointer; padding: 5px 7px;
+    border-radius: 2px; border: 1px solid rgba(138,106,47,.65);
+    background: rgba(0,0,0,.42); color: #c8ab72; letter-spacing: .4px; }
+  .lang:hover { color: #ffe9a8; }
+  .lang.on { background: linear-gradient(#e8c476,#b98a34); color: #2a1d0c; font-weight: bold;
+    border-color: #5c4416; }
+  /* ---------- the painted room ---------- */
+  #roomWrap { flex: 1; position: relative; min-height: 0;
+    background: linear-gradient(#24403e 0 72%, #33200f 72% 100%);
+    box-shadow: inset 0 14px 24px rgba(0,0,0,.55), inset 0 -10px 20px rgba(0,0,0,.5); }
+  #roomHost, #room { width: 100%; height: 100%; display: block; }
+  .hot { cursor: pointer; }
+  .hot:hover { filter: drop-shadow(0 0 7px rgba(255,207,94,.9)) brightness(1.1); }
+  .hotlabel { font-family: Georgia, serif; font-size: 16px; font-weight: bold; fill: #ffe9a8;
+    stroke: rgba(20,12,4,.92); stroke-width: 4; paint-order: stroke; opacity: 0;
+    pointer-events: none; transition: opacity .15s; }
+  .hot:hover .hotlabel { opacity: 1; }
+  .suggest { animation: pulse 1.7s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { filter: drop-shadow(0 0 3px rgba(255,207,94,.35)); }
+    50% { filter: drop-shadow(0 0 13px rgba(255,207,94,.95)) brightness(1.13); } }
+  .glint { animation: glint 1.8s ease-in-out infinite; }
+  @keyframes glint { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+  .dust { animation: drift 9s ease-in-out infinite alternate; pointer-events: none; }
+  @keyframes drift { from { transform: translate(0,0); } to { transform: translate(26px,-34px); } }
+  .flame { animation: flick 2.6s ease-in-out infinite; transform-origin: center; }
+  @keyframes flick { 0%,100% { opacity: .92; } 45% { opacity: 1; } 70% { opacity: .85; } }
+  /* ---------- narration note, like a slip of parchment ---------- */
+  #toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(14px);
+    max-width: 62%; padding: 11px 24px; font-size: 17px; line-height: 1.42; text-align: center;
+    font-style: italic; color: #3a2a14; opacity: 0; pointer-events: none;
+    transition: all .25s; z-index: 6;
+    background: linear-gradient(#f6e7c2, #e8d3a2 70%, #dbc28c);
+    border: 1px solid #a8874e; border-radius: 2px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.7), inset 0 0 26px rgba(150,110,50,.35); }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(-.3deg); }
+  /* ---------- inventory: a leather-lined wooden tray ---------- */
+  #invbar { height: 96px; flex: none; display: flex; align-items: center; gap: 14px;
+    padding: 10px 18px; position: relative; z-index: 5;
+    background:
+      repeating-linear-gradient(91deg, rgba(0,0,0,.15) 0 2px, transparent 2px 110px),
+      linear-gradient(#3a2612, #241505 60%, #180d03);
+    border-top: 3px solid #171008;
+    box-shadow: inset 0 1px 0 rgba(242,205,126,.3), inset 0 10px 18px rgba(0,0,0,.6); }
+  #invbar .cap { font-size: 10.5px; letter-spacing: 3px; color: #c8ab72;
+    writing-mode: vertical-rl; transform: rotate(180deg); text-transform: uppercase; }
+  #slots { display: flex; gap: 12px; flex: 1; }
+  .slot { width: 116px; height: 74px; border-radius: 4px; position: relative;
+    border: 1px solid #171008; color: #8a734a; font-size: 13px;
+    background: radial-gradient(120px 60px at 50% 30%, #2e1c0d, #170d04);
+    box-shadow: inset 0 3px 12px rgba(0,0,0,.9), inset 0 -1px 0 rgba(242,205,126,.18),
+      0 1px 0 rgba(242,205,126,.12);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .slot.full { color: #ffe9a8; cursor: pointer;
+    background: radial-gradient(130px 70px at 50% 22%, #54381a, #241505 78%);
+    box-shadow: inset 0 0 0 1px rgba(201,164,78,.55), inset 0 3px 12px rgba(0,0,0,.75),
+      inset 0 -8px 16px rgba(0,0,0,.55); }
+  .slot.full:hover { filter: brightness(1.16); }
+  .slot.sel { box-shadow: inset 0 0 0 2px #57e389, 0 0 16px rgba(87,227,137,.4),
+      inset 0 -8px 16px rgba(0,0,0,.55); transform: translateY(-3px); }
+  .slot svg { width: 40px; height: 40px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.65)); }
+  .slot .nm { font-weight: bold; font-size: 12.5px; letter-spacing: .4px;
+    text-shadow: 0 1px 2px #000; }
+  #invHint { width: 292px; font-size: 13.5px; line-height: 1.45; color: #d9c493;
+    font-style: italic; }
+  /* ---------- overlays: carved-wood cards with brass corners ---------- */
+  .veil { position: absolute; inset: 0; background: rgba(6,3,1,.58); display: flex;
+    align-items: center; justify-content: center; z-index: 10; }
+  .card { width: min(640px, 92%); text-align: center; position: relative;
+    padding: 32px 44px; border-radius: 4px; color: #f0dfb2;
+    background:
+      repeating-linear-gradient(94deg, rgba(0,0,0,.12) 0 2px, transparent 2px 96px),
+      radial-gradient(560px 320px at 50% 0%, #51371a, #2c1c0b 68%, #1d1105);
+    border: 2px solid #8a6a2f;
+    box-shadow: 0 36px 90px rgba(0,0,0,.9), inset 0 0 0 5px rgba(0,0,0,.35),
+      inset 0 0 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(242,205,126,.4); }
+  .card::before, .card::after { content: "✦"; position: absolute; top: 8px;
+    color: #c9a44e; font-size: 15px; text-shadow: 0 0 8px rgba(255,196,92,.6); }
+  .card::before { left: 12px; } .card::after { right: 12px; }
+  .card h1 { font-size: 39px; color: #ffe9a8; line-height: 1.15;
+    text-shadow: 0 2px 0 #000, 0 0 22px rgba(255,196,92,.3); }
+  .card h2 { font-size: 16px; font-weight: normal; color: #d9a84e;
+    letter-spacing: 3.4px; margin: 10px 0 4px; text-transform: uppercase; }
+  .card p { font-size: 17px; line-height: 1.6; margin: 14px 0; }
+  .lockchips { display: flex; gap: 10px; justify-content: center; margin: 18px 0 6px; }
+  .chip { border: 1px solid #8a6a2f; border-radius: 3px; padding: 9px 15px;
+    font-size: 15px; background: rgba(0,0,0,.45); color: #ffe9a8;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+  .chip .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffb3a8, #ff5a4e 60%, #8a1f16);
+    margin-right: 8px; box-shadow: 0 0 9px #ff5a4e; }
+  .chip.open .dot { background: radial-gradient(circle at 35% 30%, #c8ffd9, #57e389 60%, #1d5c38);
+    box-shadow: 0 0 9px #57e389; }
+  .bigbtn { font-family: inherit; font-size: 20px; font-weight: bold; cursor: pointer;
+    margin-top: 20px; letter-spacing: 1.2px; color: #2a1d0c; padding: 13px 40px;
+    border-radius: 3px; border: 1px solid #5c4416;
+    background: linear-gradient(#f2d488, #c99b3f 55%, #a67c2c);
+    box-shadow: inset 0 1px 0 rgba(255,243,196,.85), inset 0 -3px 6px rgba(60,40,5,.5),
+      0 6px 16px rgba(0,0,0,.65); }
+  .bigbtn:hover { filter: brightness(1.1); }
+  .bigbtn:active { transform: translateY(2px); }
+  /* keypad / dial close-up panels */
+  .panel { width: min(520px, 94%); padding: 20px 34px 22px; }
+  .panel h1 { font-size: 29px; }
+  .panel p { margin: 8px 0; font-size: 16px; }
+  .panel .bigbtn { margin-top: 14px; padding: 9px 32px; font-size: 17px; }
+  #kpDisplay { font-family: 'Courier New', monospace; font-size: 44px; font-weight: bold;
+    letter-spacing: 24px; background: linear-gradient(#131a12, #0a0f0a); color: #8dff9a;
+    border: 2px solid #3d4a3a; border-radius: 4px; padding: 7px 0 7px 24px;
+    margin: 14px auto 16px; width: 322px; white-space: nowrap;
+    text-shadow: 0 0 14px rgba(87,227,137,.85);
+    box-shadow: inset 0 3px 14px rgba(0,0,0,.95), 0 1px 0 rgba(242,205,126,.25); }
+  .kpgrid { display: grid; grid-template-columns: repeat(3, 84px); gap: 11px; justify-content: center; }
+  .kp { font-family: 'Courier New', monospace; font-size: 26px; font-weight: bold; cursor: pointer;
+    padding: 13px 0; border-radius: 4px; border: 1px solid #141c26; color: #dceeff;
+    background: linear-gradient(#4a6076, #2b3c4e 55%, #1e2c3c);
+    box-shadow: inset 0 1px 0 rgba(220,238,255,.5), inset 0 -3px 6px rgba(0,0,0,.55),
+      0 4px 8px rgba(0,0,0,.6); }
+  .kp:hover { filter: brightness(1.25); }
+  .kp:active { transform: translateY(2px); }
+  #dialBig { width: 208px; height: 208px; margin: 4px auto 2px; position: relative;
+    filter: drop-shadow(0 12px 20px rgba(0,0,0,.7)); }
+  #dialBig svg { width: 100%; height: 100%; }
+  #dialRead { font-family: 'Courier New', monospace; font-size: 33px; font-weight: bold;
+    color: #ffe9a8; text-shadow: 0 0 12px rgba(255,196,92,.4); }
+  .dialbtns { display: flex; gap: 9px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .dbtn { font-family: inherit; font-size: 16.5px; font-weight: bold; cursor: pointer;
+    padding: 10px 17px; border-radius: 3px; border: 1px solid #5c4416; color: #ffe9a8;
+    background: linear-gradient(#54381a, #2c1c0b);
+    box-shadow: inset 0 1px 0 rgba(242,205,126,.4), 0 4px 8px rgba(0,0,0,.6); }
+  .dbtn:hover { filter: brightness(1.3); }
+  .dbtn:active { transform: translateY(2px); }
+  .dbtn.mark { background: linear-gradient(#f2d488,#c99b3f); color: #2a1d0c; }
+  .markedRow { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .markedRow span { width: 58px; height: 45px; border: 1px solid #8a6a2f; border-radius: 3px;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+    font-weight: bold; font-family: 'Courier New', monospace; color: #8dff9a;
+    background: rgba(0,0,0,.5); box-shadow: inset 0 3px 10px rgba(0,0,0,.9); }
+  .shake { animation: shake .45s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-13px)}
+    40%{transform:translateX(11px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(6px)} }
+  .winstats { display: flex; gap: 14px; justify-content: center; margin-top: 18px; }
+  .winstats .stat { min-width: 150px; padding: 12px; }
+  .winstats .v { font-size: 31px; }
+  .stars { font-size: 42px; letter-spacing: 10px; color: #ffcf5e;
+    text-shadow: 0 0 22px rgba(255,196,92,.8); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hud"></div>
+  <div id="roomWrap">
+    <div id="roomHost"></div>
+    <div id="toast"></div>
+    <div id="overlayHost"></div>
+  </div>
+  <div id="invbar"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
